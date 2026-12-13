@@ -1,0 +1,52 @@
+# Reusable Terraform CI/CD pipeline template
+# Illustrative configuration
+
+stages:
+  - validate
+  - plan
+  - apply
+
+variables:
+  TF_ROOT: "terraform"
+  TF_IN_AUTOMATION: "true"
+  AWS_REGION: "ap-southeast-1"
+
+default:
+  interruptible: false
+
+terraform_validate:
+  stage: validate
+  script:
+    - cd "$TF_ROOT"
+    - terraform fmt -check
+    - terraform init -backend=false
+    - terraform validate
+
+terraform_plan:
+  stage: plan
+  script:
+    - cd "$TF_ROOT"
+    - terraform init
+    - terraform plan -out=tfplan
+  artifacts:
+    paths:
+      - terraform/tfplan
+    expire_in: 1 day
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+
+terraform_apply:
+  stage: apply
+  script:
+    - cd "$TF_ROOT"
+    - terraform init
+    - terraform apply -input=false tfplan
+  dependencies:
+    - terraform_plan
+  environment:
+    name: infrastructure
+  resource_group: infrastructure
+  when: manual
+  allow_failure: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
