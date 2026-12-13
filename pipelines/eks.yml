@@ -1,0 +1,78 @@
+# Reusable EKS CI/CD pipeline template
+# Illustrative configuration
+
+include:
+  - local: '/common.yml'
+
+build_application:
+  stage: build
+  script:
+    - bash scripts/build.sh
+
+test_application:
+  stage: test
+  script:
+    - bash scripts/test.sh
+
+package_application:
+  stage: package
+  script:
+    - bash scripts/package-image.sh
+  artifacts:
+    paths:
+      - image.tar
+
+publish_artifact:
+  stage: publish
+  script:
+    - bash scripts/publish-ecr.sh
+  artifacts:
+    paths:
+      - release.env
+    reports:
+      dotenv: release.env
+
+deploy_sit:
+  stage: deploy_sit
+  script:
+    - bash scripts/deploy-eks.sh sit
+  environment:
+    name: sit
+
+deploy_uat:
+  stage: deploy_uat
+  script:
+    - bash scripts/deploy-eks.sh uat
+  environment:
+    name: uat
+
+deploy_preprod:
+  stage: deploy_preprod
+  script:
+    - bash scripts/deploy-eks.sh preprod
+  environment:
+    name: preprod
+
+production_approval:
+  stage: approval
+  script:
+    - echo "Production release approval recorded"
+  when: manual
+  allow_failure: false
+  rules:
+    - if: '$CI_COMMIT_TAG && $CI_COMMIT_REF_PROTECTED == "true"'
+
+deploy_production:
+  stage: deploy_prod
+  extends: .production_settings
+  script:
+    - bash scripts/deploy-eks.sh production
+  rules:
+    - if: '$CI_COMMIT_TAG && $CI_COMMIT_REF_PROTECTED == "true"'
+
+verify_production:
+  stage: verify
+  script:
+    - bash scripts/verify-eks.sh
+  rules:
+    - if: '$CI_COMMIT_TAG && $CI_COMMIT_REF_PROTECTED == "true"'
