@@ -1,0 +1,28 @@
+# Common GitLab CI/CD pipeline configuration
+# Maintained by the central platform team
+
+stages:
+  - build
+  - test
+  - package
+  - publish
+  - deploy_sit
+  - deploy_uat
+  - deploy_preprod
+  - approval
+  - deploy_prod
+  - verify
+
+default:
+  interruptible: false
+
+variables:
+  AWS_REGION: "ap-southeast-1"
+
+# Shared production deployment settings
+.production_settings:
+  environment:
+    name: production
+  resource_group: production
+  interruptible: false
+  allow_failure: false
