@@ -1,0 +1,11 @@
+# Example application-level CI/CD configuration
+# Maintained by the application team
+
+include:
+  - project: 'platform/platform-templates'
+    ref: 'v1.0.0'
+    file: '/ecs.yml'
+
+variables:
+  APPLICATION_NAME: "payment-app"
+  AWS_REGION: "ap-southeast-1"
